@@ -317,9 +317,9 @@ Details are in `CHANGELOG.md` (what each version contains) and `docs/PROJECT_PLA
   ways; the right-click menu; the double-clicked `azoth-terminal.exe` Command Prompt; videos
   from a phone; PDF → Excel on real bills/statements; metadata removal on real phone photos;
   style A (Light / Dark / Follow Windows).
-- **Icons fixed on `dev` (7 Dec 2026), not released:** a 0.7.2 icon from a 512 px PNG showed
-  as 128 × 128 in Windows "Details" (Windows ignored the 256 px PNG entry). Now all sizes are
-  bitmaps. Owner to confirm with the test build (Details and Photos app show 256).
+- **Icons fixed on `dev` (7 Dec 2026), owner confirmed, not released:** all ICO sizes are
+  now bitmaps (Windows ignored the 256 px PNG entry and showed 128 × 128), and "Picture size"
+  offers icon sizes. Next: better AI for enlarged icons (see `docs/PROJECT_PLAN.md`).
 - **Open:** a crash the owner saw in 0.2.0 (several photos, some already PNG, then Convert)
   couldn't be reproduced; probably the "access violation" fixed by `gui/main_thread_gc.py`
   (Python's garbage collection in a conversion thread freeing Qt objects).
