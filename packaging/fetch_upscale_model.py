@@ -2,8 +2,7 @@
 
 The model is Real-ESRGAN "general x4v3" (BSD-3-Clause, https://github.com/xinntao/Real-ESRGAN),
 in two variants that the app mixes for its "Noise removal" levels, and the bigger
-"RealESRGAN_x4plus" for "Best quality (slow)", and "RealESRGAN_x4plus_anime_6B" for
-drawings, logos and icons. All files are pinned to one release and
+"RealESRGAN_x4plus" for "Best quality (slow)". All files are pinned to one release and
 checked against their SHA-256. They are PyTorch files; this script reads
 them without PyTorch and without running any code from them (only plain number arrays are
 accepted) and saves the weights as a numpy ``.npz`` file, which the app reads with
@@ -46,12 +45,6 @@ TARGET = (
 BEST_URL = "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.1.0/RealESRGAN_x4plus.pth"
 BEST_SHA = "4fa0d38905f75ac06eb49a7951b426670021be3018265fd191d2125df9d682f1"
 BEST_TARGET = TARGET.with_name("realesrgan-x4plus.npz")
-DRAWING_URL = (
-    "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.2.4/"
-    "RealESRGAN_x4plus_anime_6B.pth"
-)
-DRAWING_SHA = "f872d837d3c90ed2e05227bed711af5671a6fd1c9f7d7e91c911a61f155e99da"
-DRAWING_TARGET = TARGET.with_name("realesrgan-x4plus-drawing.npz")
 SOURCES = "sources"
 """Array in the .npz with the hashes of the files it was made from (a new pin rebuilds it)."""
 
@@ -121,32 +114,23 @@ def _save(target: Path, arrays: dict[str, np.ndarray], hashes: list[str]) -> Non
 
 
 def main() -> int:
-    return fetch_general() or fetch_best() or fetch_drawing()
+    return fetch_general() or fetch_best()
 
 
 def fetch_best() -> int:
     """The big model for "Best quality (slow)"."""
-    return _fetch_one(BEST_URL, BEST_SHA, BEST_TARGET)
-
-
-def fetch_drawing() -> int:
-    """The model for drawings, logos and icons (same design as "Best quality", 6 blocks)."""
-    return _fetch_one(DRAWING_URL, DRAWING_SHA, DRAWING_TARGET)
-
-
-def _fetch_one(url: str, sha: str, target: Path) -> int:
-    if _up_to_date(target, [sha]):
+    if _up_to_date(BEST_TARGET, [BEST_SHA]):
         return 0
     with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / url.rsplit("/", 1)[1]
+        path = Path(tmp) / "RealESRGAN_x4plus.pth"
         print(f"{path.name}: downloading")
-        _download(url, path)
+        _download(BEST_URL, path)
         actual = _sha256(path)
-        if actual != sha:
+        if actual != BEST_SHA:
             print(f"{path.name}: wrong checksum {actual}", file=sys.stderr)
             return 1
         arrays = {k: v.astype(np.float16) for k, v in read_pth(path).items()}
-    _save(target, arrays, [sha])
+    _save(BEST_TARGET, arrays, [BEST_SHA])
     return 0
 
 

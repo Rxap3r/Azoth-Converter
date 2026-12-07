@@ -58,9 +58,6 @@ class Resize:
     """With ``ai``: how strongly noise and JPEG blocks are removed (low, medium, high)."""
     best: bool = False
     """With ``ai``: use the big, slow model ("Best quality"); ``denoise`` doesn't apply."""
-    drawing: bool = False
-    """With ``ai``: use the model for drawings and icons (used for each icon); ``best`` and
-    ``denoise`` don't apply."""
 
     def __post_init__(self) -> None:
         if self.mode not in MODES:
@@ -78,11 +75,10 @@ class Resize:
 
     def describe(self) -> str:
         """Short text for messages, e.g. "longest side 2000 px"."""
-        kind = " (drawings)" if self.drawing else " (best quality)" if self.best else ""
-        ai = f" with AI{kind}" if self.ai else ""
+        ai = (" with AI (best quality)" if self.best else " with AI") if self.ai else ""
         if self.mode == PERCENT:
             if self.percent == 100 and self.ai:
-                return "improved with AI" + kind
+                return "improved with AI" + (" (best quality)" if self.best else "")
             return f"{self.percent:g} %{ai}"
         text = {
             LONGEST: f"longest side {self.width} px",
@@ -257,9 +253,7 @@ def _apply_ai(img, size, spec, info, progress, cancelled) -> Image.Image:
             "This picture has more. Select the size without AI."
         )
     try:
-        result = upscale.enhance(
-            img, size, spec.denoise, progress, cancelled, spec.best, spec.drawing
-        )
+        result = upscale.enhance(img, size, spec.denoise, progress, cancelled, spec.best)
     except upscale.UpscaleError as exc:
         raise ResizeError(str(exc)) from exc
     result.info = info

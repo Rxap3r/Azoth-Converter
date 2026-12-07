@@ -11,14 +11,10 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 - When you convert to an icon (ICO), "Picture size" now offers square icon sizes
   (256 × 256 px down to 16 × 16 px) instead of screen sizes like Full HD.
-  This also applies when you change only the size of icons. With icons, the AI checkbox
-  says "Enhance with AI for icons".
+  This also applies when you change only the size of icons.
 
 ### Quality
 
-- Icons (ICO) enlarged with "Enhance with AI" look much better. Icons now use a second AI
-  that knows drawings and logos (Real-ESRGAN anime 6B, 8 MB): flat colours stay flat and
-  edges stay sharp. "Best quality" and "Noise removal" do not apply to icons.
 - The AI now also enlarges the transparent edges of pictures, so outlines stay sharp
   instead of soft.
 - Small pictures that get 8 times larger or more go through the AI twice. Before, only the

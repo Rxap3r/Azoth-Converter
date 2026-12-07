@@ -215,15 +215,6 @@ class ResizeOptions(QWidget):
     ]
     """For icons (ICO): square sizes instead of screen sizes."""
     CUSTOM = "Custom size…"
-    AI_TIP = (
-        "When the AI makes a picture larger, it adds new, sharp shapes. When the picture "
-        "keeps its size, it becomes sharper, with less noise and fewer JPEG blocks. The AI "
-        "operates only on this computer, and it is slow."
-    )
-    ICON_AI_TIP = (
-        "Icons use a special AI for drawings and logos. It keeps flat colours and sharp "
-        "edges. The AI operates only on this computer."
-    )
 
     def __init__(self) -> None:
         super().__init__()
@@ -251,7 +242,11 @@ class ResizeOptions(QWidget):
             "large photos smaller (for example for e-mail) and to keep small photos as they are."
         )
         self.ai = QCheckBox("Enhance with AI")
-        self.ai.setToolTip(self.AI_TIP)
+        self.ai.setToolTip(
+            "When the AI makes a picture larger, it adds new, sharp shapes. When the picture "
+            "keeps its size, it becomes sharper, with less noise and fewer JPEG blocks. The AI "
+            "operates only on this computer, and it is slow."
+        )
         if not upscale.available():
             self.ai.hide()
         self.best = QCheckBox("Best quality (slow)")
@@ -311,13 +306,7 @@ class ResizeOptions(QWidget):
         return self.ai.isChecked() and not self.ai.isHidden()
 
     def uses_best(self) -> bool:
-        """Icons always use the AI for drawings, so "Best quality" does not apply to them."""
-        return (
-            self.uses_ai()
-            and not self.icon
-            and self.best.isChecked()
-            and upscale.available(best=True)
-        )
+        return self.uses_ai() and self.best.isChecked() and upscale.available(best=True)
 
     def spec(self) -> resize.Resize | None:
         """The chosen size, or None for "Keep original size" (without AI). With AI and
@@ -349,8 +338,6 @@ class ResizeOptions(QWidget):
         if icon == self.icon:
             return
         self.icon = icon
-        self.ai.setText("Enhance with AI for icons" if icon else "Enhance with AI")
-        self.ai.setToolTip(self.ICON_AI_TIP if icon else self.AI_TIP)
         self.width_box.setMaximum(resize.ICON_PRESETS[0].width if icon else resize.MAX_SIDE)
         mode = self.mode.currentData()
         self.mode.blockSignals(True)
@@ -417,9 +404,8 @@ class ResizeOptions(QWidget):
         self.percent_box.setVisible(custom and mode == resize.PERCENT)
         self.only_shrink.setVisible(mode not in (None, resize.PERCENT))
         ai = self.uses_ai()
-        self.best.setVisible(ai and not self.icon and upscale.available(best=True))
-        # The big model and the one for icons have one setting.
-        self.denoise.setVisible(ai and not self.icon and not self.uses_best())
+        self.best.setVisible(ai and upscale.available(best=True))
+        self.denoise.setVisible(ai and not self.uses_best())  # the big model has one setting
         if mode is None and ai:
             hint = "Pictures keep their size and get sharper, with less noise."
         elif mode is None:

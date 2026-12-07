@@ -16,13 +16,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(SPECPATH)))
 from fetch_tessdata import FILES, TARGET  # noqa: E402
 from fetch_upscale_model import BEST_TARGET as AI_BEST_MODEL  # noqa: E402
-from fetch_upscale_model import DRAWING_TARGET as AI_DRAWING_MODEL  # noqa: E402
 from fetch_upscale_model import TARGET as AI_MODEL  # noqa: E402
 
 missing = [name for name in FILES if not (TARGET / name).is_file()]
 if missing:
     raise SystemExit(f"OCR language files missing: {missing}. Run python packaging/fetch_tessdata.py")
-for model in (AI_MODEL, AI_BEST_MODEL, AI_DRAWING_MODEL):  # general, "Best quality", icons
+for model in (AI_MODEL, AI_BEST_MODEL):  # "Enhance with AI" and its "Best quality"
     if not model.is_file():
         raise SystemExit(f"AI model missing: {model.name}. Run python packaging/fetch_tessdata.py")
 from fetch_ffmpeg import EXE as FFMPEG  # noqa: E402

@@ -7,7 +7,6 @@ Privacy: EXIF, GPS and XMP metadata are removed by default. Pass the option
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import replace
 from pathlib import Path
 
 from PIL import Image, ImageOps, ImageSequence, features
@@ -199,9 +198,6 @@ class ImageConverter(Converter):
         )
         keep_metadata = bool(ctx.option("keep_metadata", False))
         size: resize.Resize | None = ctx.option("resize", None)
-        if size is not None and size.ai and dst_id == "ico":
-            size = replace(size, drawing=True)  # icons: the AI for drawings, sharp edges
-        ai_text = "Enhancing with AI for icons" if size and size.drawing else "Enhancing with AI"
 
         def prepare(frame: Image.Image, done: float = 0.0, share: float = 0.85) -> Image.Image:
             # The size is applied after turning the picture upright (in _prepare_frame),
@@ -212,11 +208,11 @@ class ImageConverter(Converter):
             ai = resize.uses_ai(size, *frame.size)
             if ai and not used_ai:
                 used_ai.append(True)
-                ctx.progress(done, ai_text)
+                ctx.progress(done, "Enhancing with AI")
             resized = resize.apply(
                 frame,
                 size,
-                progress=lambda f: ctx.progress(done + f * share, ai_text),
+                progress=lambda f: ctx.progress(done + f * share, "Enhancing with AI"),
                 cancelled=ctx.check_cancelled,
             )
             if resized.size != frame.size and not changed:

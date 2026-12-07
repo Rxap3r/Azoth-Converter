@@ -420,23 +420,6 @@ def test_resizing_icons_offers_icon_sizes(window, tmp_path):
     sizes = window.resize_options
     assert sizes.mode.currentText() == "Icon size"
     assert sizes.preset.currentText() == "256 × 256 px"
-    assert sizes.ai.text() == "Enhance with AI for icons"
-
-
-def test_icons_hide_the_photo_ai_options(window, sample_png):
-    from azoth import upscale
-
-    if not (upscale.available() and upscale.available(best=True)):
-        pytest.skip("AI model missing: run python packaging/fetch_tessdata.py")
-    sizes = window.resize_options
-    window.add_files([sample_png])
-    assert window.target_picker.select("jpg")
-    sizes.ai.setChecked(True)
-    sizes.best.setChecked(True)
-    assert sizes.best.isVisibleTo(sizes) and sizes.uses_best()
-    assert window.target_picker.select("ico")  # icons: the AI for drawings
-    assert not sizes.best.isVisibleTo(sizes) and not sizes.denoise.isVisibleTo(sizes)
-    assert sizes.uses_ai() and not sizes.uses_best()
 
 
 def test_show_metadata_text(window, sample_pdf, tmp_path):
