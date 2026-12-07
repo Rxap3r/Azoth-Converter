@@ -7,6 +7,11 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+### Changed
+
+- When you convert to an icon (ICO), "Picture size" now offers square icon sizes
+  (256 × 256 px down to 16 × 16 px) instead of screen sizes like Full HD.
+
 ## [0.7.2] - 2026-11-27
 
 ### Fixed

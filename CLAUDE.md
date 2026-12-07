@@ -317,6 +317,10 @@ Details are in `CHANGELOG.md` (what each version contains) and `docs/PROJECT_PLA
   ways; the right-click menu; the double-clicked `azoth-terminal.exe` Command Prompt; videos
   from a phone; PDF → Excel on real bills/statements; metadata removal on real phone photos;
   style A (Light / Dark / Follow Windows).
+- **Open (7 Dec 2026): icons still show the wrong size in Windows.** For a 0.7.2 icon
+  (256 PNG + smaller bitmaps), Windows "Details" says 128 × 128; an older icon showed
+  16 × 16 there while it holds 256 × 256. Guess: Windows ignores the PNG entry. Test icons
+  sent to the owner: A = like 0.7.2, B = 256 × 256 also as bitmap. Fix by their answer.
 - **Open:** a crash the owner saw in 0.2.0 (several photos, some already PNG, then Convert)
   couldn't be reproduced; probably the "access violation" fixed by `gui/main_thread_gc.py`
   (Python's garbage collection in a conversion thread freeing Qt objects).

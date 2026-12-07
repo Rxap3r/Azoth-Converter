@@ -293,3 +293,7 @@ PRESETS: dict[str, list[Preset]] = {
 }
 DEFAULT_PRESET = {FIT: 4, LONGEST: 4, WIDTH: 4, HEIGHT: 4, PERCENT: 6}
 """Position of the preset chosen first: Full HD, or 50 %."""
+
+ICON_PRESETS = [Preset(f"{s} × {s} px", s, s) for s in (256, 128, 64, 48, 32, 16)]
+"""Icon sizes (mode LONGEST: the longest side; the icon is made square afterwards). The
+icon file also holds each smaller Windows size. 256 × 256 px, the largest, comes first."""

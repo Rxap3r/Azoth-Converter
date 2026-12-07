@@ -377,6 +377,7 @@ class MainWindow(QMainWindow):
         self.settings_page.metadata_check.setEnabled(target != CLEAN_TARGET)
         self.ocr_options.set_mode(targets.ocr_mode(self.file_list.formats, target))
         resizable = targets.can_resize(self.engine, self.file_list.formats, target)
+        self.resize_options.set_icon(target == "ico")
         if target == RESIZE_TARGET and self.resize_options.spec() is None:
             self.resize_options.set_mode(resize.FIT)  # this tile is about a new size
         self.resize_options.setVisible(resizable)

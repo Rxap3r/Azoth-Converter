@@ -208,10 +208,17 @@ class ResizeOptions(QWidget):
         (resize.HEIGHT, "Height"),
         (resize.PERCENT, "Percentage"),
     ]
+    ICON_CHOICES = [
+        (None, "Keep original size"),
+        (resize.LONGEST, "Icon size"),
+        (resize.PERCENT, "Percentage"),
+    ]
+    """For icons (ICO): square sizes instead of screen sizes."""
     CUSTOM = "Custom size…"
 
     def __init__(self) -> None:
         super().__init__()
+        self.icon = False
         self.mode = QComboBox()
         self.mode.setAccessibleName("Picture size")
         for mode, text in self.CHOICES:
@@ -326,6 +333,27 @@ class ResizeOptions(QWidget):
         if index >= 0:
             self.mode.setCurrentIndex(index)
 
+    def set_icon(self, icon: bool) -> None:
+        """Offer icon sizes (square, 256 × 256 px or smaller) when the result is an icon."""
+        if icon == self.icon:
+            return
+        self.icon = icon
+        self.width_box.setMaximum(resize.ICON_PRESETS[0].width if icon else resize.MAX_SIDE)
+        mode = self.mode.currentData()
+        self.mode.blockSignals(True)
+        self.mode.clear()
+        for value, text in self.ICON_CHOICES if icon else self.CHOICES:
+            self.mode.addItem(text, value)
+        self.mode.setCurrentIndex(max(0, self.mode.findData(mode)))
+        self.mode.blockSignals(False)
+        self._mode_changed()
+
+    def _presets(self, mode: str | None) -> tuple[list[resize.Preset], int]:
+        """The ready-made sizes for a choice, and the position of the one chosen first."""
+        if self.icon and mode == resize.LONGEST:
+            return resize.ICON_PRESETS, 0
+        return resize.PRESETS.get(mode, []), resize.DEFAULT_PRESET.get(mode, 0)
+
     def set_custom(self, width: int = 0, height: int = 0, percent: int = 0) -> None:
         """Choose "Custom size…" with these numbers (0: leave as it is)."""
         self.preset.setCurrentIndex(self.preset.count() - 1)
@@ -346,11 +374,12 @@ class ResizeOptions(QWidget):
         mode = self.mode.currentData()
         self.preset.blockSignals(True)
         self.preset.clear()
-        for preset in resize.PRESETS.get(mode, []):
+        presets, first = self._presets(mode)
+        for preset in presets:
             self.preset.addItem(preset.label, preset)
         if mode is not None:
             self.preset.addItem(self.CUSTOM, None)
-            self.preset.setCurrentIndex(resize.DEFAULT_PRESET[mode])
+            self.preset.setCurrentIndex(first)
         self.preset.blockSignals(False)
         self._preset_changed()
 
@@ -369,7 +398,7 @@ class ResizeOptions(QWidget):
         mode = self.mode.currentData()
         custom = mode is not None and self.is_custom()
         self.preset.setVisible(mode is not None)
-        self.width_box.setVisible(custom and mode in (resize.WIDTH, resize.FIT))
+        self.width_box.setVisible(custom and mode in (resize.WIDTH, resize.FIT, resize.LONGEST))
         self.height_box.setVisible(custom and mode in (resize.HEIGHT, resize.FIT))
         self.times.setVisible(custom and mode == resize.FIT)
         self.percent_box.setVisible(custom and mode == resize.PERCENT)
@@ -381,6 +410,11 @@ class ResizeOptions(QWidget):
             hint = "Pictures keep their size and get sharper, with less noise."
         elif mode is None:
             hint = "Pictures keep all their pixels."
+        elif self.icon and mode == resize.LONGEST:
+            hint = (
+                "The icon gets this size. The icon file also contains each smaller size "
+                "that Windows uses. Pictures that are not square get a transparent border."
+            )
         elif mode == resize.FIT:
             hint = (
                 "The picture fits inside this size with its proportions kept, so one side "
