@@ -18,6 +18,10 @@ shrunk to the chosen size strip by strip.
 texture (hair, fur, grass) when tiny pictures are made four times bigger. It has one weight
 set, so the noise removal level doesn't apply to it.
 
+Small pictures that get much bigger (×8 or more, e.g. a 16 px icon at 256 px) go
+through the AI twice, so only a small last step is a plain enlargement. Transparency is
+enlarged by the AI too, so the edges of icons and logos stay sharp.
+
 AI-added detail is invented: it looks real but isn't. Never the default.
 """
 
@@ -35,6 +39,9 @@ from PIL import Image
 MODEL_DIR = Path(__file__).resolve().parent / "resources" / "upscale"
 MODEL_FILE = MODEL_DIR / "realesr-general-x4v3.npz"
 BEST_MODEL_FILE = MODEL_DIR / "realesrgan-x4plus.npz"
+MULTI_PASS_PIXELS = 1_000_000
+"""Pictures up to this size get a second AI pass when the AI alone cannot make them large
+enough. Larger pictures would take too long (the second pass has 16 times the pixels)."""
 SCALE = 4
 TILE = 256
 """Tile size in source pixels. Bigger tiles are a little faster but need more memory."""
@@ -330,12 +337,14 @@ def enhance(
     cancelled: Callable[[], None] | None = None,
     best: bool = False,
 ) -> Image.Image:
-    """``img`` at ``size`` (width, height), enlarged by the AI four times and then brought
-    to the exact size. ``cancelled`` is called between tiles and may raise to stop.
-    ``best`` uses the big, slow model (``denoise`` then doesn't apply).
+    """``img`` at ``size`` (width, height), enlarged by the AI four times (twice for small
+    pictures that get much bigger, see ``passes``) and then brought to the exact size.
+    ``cancelled`` is called between tiles and may raise to stop. ``best`` uses the big,
+    slow model (``denoise`` then doesn't apply).
 
-    Colours are worked on with 8 bits per channel; transparency (alpha) is enlarged
-    smoothly the normal way. The result has the same mode as ``img`` where possible."""
+    Colours are worked on with 8 bits per channel. Transparency (alpha) goes through the
+    AI as a grey picture, so edges stay sharp. The result has the same mode as ``img``
+    where possible."""
     if denoise not in DENOISE:
         raise ValueError(f"Unknown noise removal level: {denoise}")
     if not available(best):
@@ -349,17 +358,55 @@ def enhance(
     rgb = np.asarray(img.convert("RGB"), dtype=np.uint8)
     if alpha is not None:
         rgb = _fill_transparent(rgb, np.asarray(alpha))
+    smaller = size[0] * size[1] < img.width * img.height
+    alpha_ai = alpha is not None and not smaller and alpha.getextrema()[0] < 255
+    pictures = [rgb]
+    if alpha_ai:
+        pictures.append(np.repeat(np.asarray(alpha, dtype=np.uint8)[..., None], 3, axis=2))
+    steps = passes(img.width, img.height, size)
+    # Share of the work per pass: the AI's time grows with the pixels it starts from.
+    starts = [(img.width, img.height)] + steps[:-1]
+    work = [w * h for w, h in starts] * len(pictures)
+    total, done = sum(work), 0.0
+    results = []
     with _lock:
         net = _net(DENOISE[denoise], best)
-        result = _enhance_rgb(rgb, size, net, progress, cancelled, best)
-    out = Image.fromarray(result, "RGB")
+        for picture in pictures:
+            for step in steps:
+                part = work.pop(0) / total
+
+                def report(f: float, done=done, part=part) -> None:
+                    if progress:
+                        progress(done + f * part)
+
+                picture = _enhance_rgb(picture, step, net, report, cancelled, best)
+                done += part
+            results.append(picture)
+    out = Image.fromarray(results[0], "RGB")
     if gray:
         out = out.convert("L")
-    if alpha is not None:
-        smaller = size[0] * size[1] < img.width * img.height
+    if alpha_ai:
+        out.putalpha(Image.fromarray(results[1].mean(axis=2).round().astype(np.uint8), "L"))
+    elif alpha is not None:
         method = Image.Resampling.LANCZOS if smaller else Image.Resampling.BICUBIC
         out.putalpha(alpha.resize(size, method))
     return out
+
+
+def passes(width: int, height: int, size: tuple[int, int]) -> list[tuple[int, int]]:
+    """The sizes after each AI pass; the last one is ``size``. One pass makes a picture
+    four times bigger. A second pass comes first when ×4 is less than half of the
+    necessary size and the picture is small (``MULTI_PASS_PIXELS``)."""
+    steps = []
+    w, h = width, height
+    while (
+        max(size[0] / (w * SCALE), size[1] / (h * SCALE)) >= 2
+        and w * h <= MULTI_PASS_PIXELS
+        and len(steps) < 2
+    ):
+        w, h = w * SCALE, h * SCALE
+        steps.append((w, h))
+    return steps + [size]
 
 
 def _fill_transparent(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:

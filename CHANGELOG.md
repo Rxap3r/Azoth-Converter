@@ -7,6 +7,27 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+## [0.7.3] - 2026-12-07
+
+### Changed
+
+- When you convert to an icon (ICO), "Picture size" now offers square icon sizes
+  (256 × 256 px down to 16 × 16 px) instead of screen sizes like Full HD.
+  This also applies when you change only the size of icons.
+
+### Quality
+
+- The AI now also enlarges the transparent edges of pictures, so outlines stay sharp
+  instead of soft.
+- Small pictures that get 8 times larger or more go through the AI twice. Before, only the
+  first ×4 used the AI and the rest was a plain, blurry enlargement.
+
+### Fixed
+
+- Icons (ICO) now show as 256 × 256 px in Windows. Before, Windows showed 128 × 128 px,
+  because it ignored the largest size, which was saved as PNG. All sizes are now classic
+  bitmaps. The icon file is larger (about 360 KB), with the same pixels.
+
 ## [0.7.2] - 2026-11-27
 
 ### Fixed
@@ -547,7 +568,8 @@ First release.
 - Originals are never changed; existing files are never overwritten.
 - Clean uninstall: program folder, settings, temporary files and registry entries are removed.
 
-[Unreleased]: https://github.com/Rxap3r/Azoth-Converter/compare/v0.7.2...HEAD
+[Unreleased]: https://github.com/Rxap3r/Azoth-Converter/compare/v0.7.3...HEAD
+[0.7.3]: https://github.com/Rxap3r/Azoth-Converter/compare/v0.7.2...v0.7.3
 [0.7.2]: https://github.com/Rxap3r/Azoth-Converter/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/Rxap3r/Azoth-Converter/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Rxap3r/Azoth-Converter/compare/v0.6.0...v0.7.0

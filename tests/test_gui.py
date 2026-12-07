@@ -388,6 +388,40 @@ def test_size_also_resizes_files_already_in_that_format(window, sample_png, tmp_
     assert window.convert_btn.text() == "Convert 2 files to JPG"  # … unless it gets a new size
 
 
+def test_icon_target_offers_square_icon_sizes(window, sample_png):
+    sizes = window.resize_options
+    window.add_files([sample_png])
+    assert window.target_picker.select("ico")
+    choices = [sizes.mode.itemText(i) for i in range(sizes.mode.count())]
+    assert choices == ["Keep original size", "Icon size", "Percentage"]
+    sizes.set_mode("longest")
+    labels = [sizes.preset.itemText(i) for i in range(sizes.preset.count())]
+    assert labels[:3] == ["256 × 256 px", "128 × 128 px", "64 × 64 px"]
+    assert labels[-1] == sizes.CUSTOM
+    assert sizes.spec().mode == "longest" and sizes.spec().width == 256
+    sizes.preset.setCurrentIndex(3)
+    assert sizes.spec().width == 48 and sizes.summary() == "48 × 48 px"
+    sizes.set_custom(width=999)
+    assert sizes.width_box.isVisibleTo(sizes) and sizes.spec().width == 256  # icons: 256 at most
+    assert window.target_picker.select("jpg")  # back to pictures: screen sizes again
+    assert sizes.mode.findData("fit") >= 0 and sizes.mode.findData("longest") < 0
+    assert sizes.mode.currentText() == "Keep original size"
+
+
+def test_resizing_icons_offers_icon_sizes(window, tmp_path):
+    from PIL import Image
+
+    from azoth.gui.targets import RESIZE_TARGET
+
+    icon = tmp_path / "app.ico"
+    Image.new("RGBA", (16, 16), (200, 30, 30, 255)).save(icon)
+    window.add_files([icon])
+    assert window.target_picker.select(RESIZE_TARGET)  # keep ICO, new size
+    sizes = window.resize_options
+    assert sizes.mode.currentText() == "Icon size"
+    assert sizes.preset.currentText() == "256 × 256 px"
+
+
 def test_show_metadata_text(window, sample_pdf, tmp_path):
     photo = _photo_with_location(tmp_path / "holiday.jpg")
     window.add_files([photo, sample_pdf])

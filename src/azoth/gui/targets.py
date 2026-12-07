@@ -129,6 +129,14 @@ def can_resize(engine: Engine, file_formats: FileFormats, target: str | None) ->
     return all(engine.can_resize(s, s if target == RESIZE_TARGET else target) for s in sources)
 
 
+def makes_icons(file_formats: FileFormats, target: str | None) -> bool:
+    """Whether the results are icons: the target is ICO, or each file is an icon and gets a
+    new size ("Change size only")."""
+    if target == "ico":
+        return True
+    return target == RESIZE_TARGET and source_formats(file_formats) == ["ico"]
+
+
 def jobs(file_formats: FileFormats, target: str | None, resizing: bool) -> list[int]:
     """Positions of the files that will be converted. Files that already have the target
     format are skipped, unless they get a new size (then a resized copy is saved)."""

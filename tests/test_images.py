@@ -123,8 +123,8 @@ def test_ico_can_be_made_larger(tmp_path):
 
 
 def test_ico_is_written_like_windows_icons(tmp_path):
-    """Largest first (in the list and in the file), 1 plane, 32 bits, classic bitmaps
-    below 256 px and PNG for 256 px, so that each program (also the Photos app) can read it."""
+    """Largest first (in the list and in the file), 1 plane, 32 bits, classic bitmaps for
+    each size. Windows "Details" ignored a 256 px PNG and showed 128 × 128 px."""
     src = tmp_path / "pic.png"
     Image.new("RGBA", (300, 300), (200, 30, 30, 255)).save(src)
     [out] = Engine().convert(src, "ico", tmp_path / "out").outputs
@@ -138,7 +138,7 @@ def test_ico_is_written_like_windows_icons(tmp_path):
         offset = int.from_bytes(entry[12:16], "little")
         offsets.append(offset)
         start = data[offset : offset + 4]
-        assert start == (b"\x89PNG" if side == 256 else (40).to_bytes(4, "little"))
+        assert start == (40).to_bytes(4, "little")  # a bitmap, also for 256 px
     assert offsets == sorted(offsets)
     with Image.open(out) as im:
         for side in (16, 48, 256):

@@ -123,6 +123,36 @@ def test_best_model_matches_the_reference():
     assert np.abs(got - _best_reference(rgb.astype(np.float64), arrays)).max() < 2e-3
 
 
+def test_two_ai_passes_only_for_small_pictures_that_get_much_bigger():
+    assert upscale.passes(16, 16, (256, 256)) == [(64, 64), (256, 256)]  # 16 px icon
+    assert upscale.passes(32, 32, (256, 256)) == [(128, 128), (256, 256)]
+    assert upscale.passes(64, 64, (256, 256)) == [(256, 256)]  # ×4: one pass
+    assert upscale.passes(100, 50, (700, 350)) == [(700, 350)]  # ×7: the last bit is plain
+    assert upscale.passes(2000, 1500, (16000, 12000)) == [(16000, 12000)]  # too slow twice
+    assert upscale.passes(100, 80, (100, 80)) == [(100, 80)]  # same size
+
+
+def _icon(side=16) -> Image.Image:
+    """A small made-up icon: a coloured disc with a dark ring on transparency."""
+    img = Image.new("RGBA", (side * 4, side * 4), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.ellipse((4, 4, side * 4 - 5, side * 4 - 5), fill=(30, 30, 30, 255))
+    draw.ellipse((12, 12, side * 4 - 13, side * 4 - 13), fill=(240, 160, 20, 255))
+    return img.resize((side, side), Image.Resampling.LANCZOS)
+
+
+def test_ai_icon_edges_are_sharper_than_plain_enlarging():
+    img = _icon()
+    ai = np.asarray(upscale.enhance(img, (256, 256)))
+    plain = np.asarray(img.resize((256, 256), Image.Resampling.BICUBIC))
+    # Half-transparent pixels make a soft edge: the AI keeps the edge much thinner.
+    soft = lambda a: ((a[..., 3] > 25) & (a[..., 3] < 230)).sum()  # noqa: E731
+    assert soft(ai) < 0.6 * soft(plain)
+    # Same shape: transparent outside, visible inside.
+    assert ai[2, 2, 3] < 10 and ai[128, 128, 3] > 245
+    assert np.abs(ai[128, 128, :3].astype(int) - (240, 160, 20)).max() < 25
+
+
 def test_best_quality_tiles_fit_together(monkeypatch):
     img = _scene((40, 30))
     net = upscale._net(0, best=True)
