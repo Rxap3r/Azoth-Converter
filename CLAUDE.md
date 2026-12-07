@@ -296,13 +296,11 @@ same change, and never add an installer language the app doesn't have.
 Details are in `CHANGELOG.md` (what each version contains) and `docs/PROJECT_PLAN.md`
 (open ideas). Keep only what a new session needs here; move finished details out.
 
-- **Released:** **0.7.1** (27 Nov 2026, pull request #16) on GitHub Releases (installer +
-  portable ZIP). Earlier: 0.7.0 (25 Nov), 0.6.0 (24 Nov), 0.5.0 (23 Nov), 0.4.0, 0.3.1,
-  0.3.0 (22 Nov), 0.2.1 (21 Nov), 0.2.0 (19 Nov), 0.1.0 (18 Nov). New work goes under
+- **Released:** **0.7.2** (6 Dec 2026, pull request #17) on GitHub Releases (installer +
+  portable ZIP): icons written like Windows icons. Owner to confirm the Photos app now shows
+  them large. Earlier: 0.7.1 (27 Nov), 0.7.0 (25 Nov), 0.6.0 (24 Nov), 0.5.0 (23 Nov), 0.4.0,
+  0.3.1, 0.3.0 (22 Nov), 0.2.1 (21 Nov), 0.2.0 (19 Nov), 0.1.0 (18 Nov). New work goes under
   `CHANGELOG.md` → Unreleased.
-- **0.7.2 prepared (27 Nov 2026)** on `dev`: icons written like Windows icons (the Photos app
-  showed 16 × 16 px). Pull request `dev` → `main` open; owner merges and starts Actions →
-  Release. Then move 0.7.2 to "Released" here. Owner to confirm in the Photos app.
 - **Repository:** public at `Rxap3r/Azoth-Converter` (renamed from `File-Converter`; the old
   URL redirects, but connect new sessions to the new name). A ruleset protects **only
   `main`** (pull request required, checks Tests (Linux), Tests (Windows) and Windows app
