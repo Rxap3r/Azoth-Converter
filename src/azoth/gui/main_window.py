@@ -377,9 +377,11 @@ class MainWindow(QMainWindow):
         self.settings_page.metadata_check.setEnabled(target != CLEAN_TARGET)
         self.ocr_options.set_mode(targets.ocr_mode(self.file_list.formats, target))
         resizable = targets.can_resize(self.engine, self.file_list.formats, target)
-        self.resize_options.set_icon(target == "ico")
+        icons = targets.makes_icons(self.file_list.formats, target)
+        self.resize_options.set_icon(icons)
         if target == RESIZE_TARGET and self.resize_options.spec() is None:
-            self.resize_options.set_mode(resize.FIT)  # this tile is about a new size
+            # This tile is about a new size.
+            self.resize_options.set_mode(resize.LONGEST if icons else resize.FIT)
         self.resize_options.setVisible(resizable)
         self.excel_options.setVisible(targets.uses_excel_options(self.file_list.formats, target))
         self.shrink_size.setVisible(target == SHRINK_TARGET)

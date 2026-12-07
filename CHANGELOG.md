@@ -11,6 +11,8 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 - When you convert to an icon (ICO), "Picture size" now offers square icon sizes
   (256 × 256 px down to 16 × 16 px) instead of screen sizes like Full HD.
+  This also applies when you change only the size of icons. With icons, the AI checkbox
+  says "Enhance with AI for icons".
 
 ### Quality
 

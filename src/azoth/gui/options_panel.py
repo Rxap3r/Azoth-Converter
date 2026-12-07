@@ -215,6 +215,15 @@ class ResizeOptions(QWidget):
     ]
     """For icons (ICO): square sizes instead of screen sizes."""
     CUSTOM = "Custom size…"
+    AI_TIP = (
+        "When the AI makes a picture larger, it adds new, sharp shapes. When the picture "
+        "keeps its size, it becomes sharper, with less noise and fewer JPEG blocks. The AI "
+        "operates only on this computer, and it is slow."
+    )
+    ICON_AI_TIP = (
+        "Icons use a special AI for drawings and logos. It keeps flat colours and sharp "
+        "edges. The AI operates only on this computer."
+    )
 
     def __init__(self) -> None:
         super().__init__()
@@ -242,11 +251,7 @@ class ResizeOptions(QWidget):
             "large photos smaller (for example for e-mail) and to keep small photos as they are."
         )
         self.ai = QCheckBox("Enhance with AI")
-        self.ai.setToolTip(
-            "When the AI makes a picture larger, it adds new, sharp shapes. When the picture "
-            "keeps its size, it becomes sharper, with less noise and fewer JPEG blocks. The AI "
-            "operates only on this computer, and it is slow."
-        )
+        self.ai.setToolTip(self.AI_TIP)
         if not upscale.available():
             self.ai.hide()
         self.best = QCheckBox("Best quality (slow)")
@@ -344,6 +349,8 @@ class ResizeOptions(QWidget):
         if icon == self.icon:
             return
         self.icon = icon
+        self.ai.setText("Enhance with AI for icons" if icon else "Enhance with AI")
+        self.ai.setToolTip(self.ICON_AI_TIP if icon else self.AI_TIP)
         self.width_box.setMaximum(resize.ICON_PRESETS[0].width if icon else resize.MAX_SIDE)
         mode = self.mode.currentData()
         self.mode.blockSignals(True)

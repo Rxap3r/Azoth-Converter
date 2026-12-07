@@ -408,6 +408,21 @@ def test_icon_target_offers_square_icon_sizes(window, sample_png):
     assert sizes.mode.currentText() == "Keep original size"
 
 
+def test_resizing_icons_offers_icon_sizes(window, tmp_path):
+    from PIL import Image
+
+    from azoth.gui.targets import RESIZE_TARGET
+
+    icon = tmp_path / "app.ico"
+    Image.new("RGBA", (16, 16), (200, 30, 30, 255)).save(icon)
+    window.add_files([icon])
+    assert window.target_picker.select(RESIZE_TARGET)  # keep ICO, new size
+    sizes = window.resize_options
+    assert sizes.mode.currentText() == "Icon size"
+    assert sizes.preset.currentText() == "256 × 256 px"
+    assert sizes.ai.text() == "Enhance with AI for icons"
+
+
 def test_icons_hide_the_photo_ai_options(window, sample_png):
     from azoth import upscale
 
