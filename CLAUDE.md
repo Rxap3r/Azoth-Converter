@@ -317,11 +317,11 @@ Details are in `CHANGELOG.md` (what each version contains) and `docs/PROJECT_PLA
   ways; the right-click menu; the double-clicked `azoth-terminal.exe` Command Prompt; videos
   from a phone; PDF → Excel on real bills/statements; metadata removal on real phone photos;
   style A (Light / Dark / Follow Windows).
-- **Icons fixed on `dev` (7 Dec 2026), owner confirmed, not released:** all ICO sizes are
-  now bitmaps (Windows ignored the 256 px PNG entry and showed 128 × 128), and "Picture size"
-  offers icon sizes (also for "Picture size" on .ico files). The AI runs twice for ×8 or
-  more and also enlarges transparency. A drawings AI (anime 6B) was tried and removed: worse
-  on real icons (see `docs/PROJECT_PLAN.md`).
+- **0.7.3 prepared (7 Dec 2026)** on `dev`: icons show 256 × 256 in Windows (all sizes as
+  bitmaps), icon sizes in "Picture size", AI twice for ×8 or more and AI for transparency.
+  A drawings AI (anime 6B) was tried and removed (worse on real icons, see
+  `docs/PROJECT_PLAN.md`). Next: owner says "pull it", merges, starts Actions → Release;
+  then move 0.7.3 to "Released" here.
 - **Open:** a crash the owner saw in 0.2.0 (several photos, some already PNG, then Convert)
   couldn't be reproduced; probably the "access violation" fixed by `gui/main_thread_gc.py`
   (Python's garbage collection in a conversion thread freeing Qt objects).
