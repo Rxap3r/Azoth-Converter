@@ -64,7 +64,7 @@ def _conv(x: np.ndarray, w: np.ndarray, b: np.ndarray) -> np.ndarray:
     return out
 
 
-def _best_reference(rgb: np.ndarray, a: dict) -> np.ndarray:
+def _best_reference(rgb: np.ndarray, a: dict, blocks: int = 23) -> np.ndarray:
     """The big model in plain numpy, as Real-ESRGAN's RRDBNet defines it."""
 
     def conv(x, name, lrelu=False):
@@ -85,7 +85,7 @@ def _best_reference(rgb: np.ndarray, a: dict) -> np.ndarray:
             rdb(rdb(rdb(body, f"body.{i}.rdb1"), f"body.{i}.rdb2"), f"body.{i}.rdb3") * (0.2) + body
         )
         i += 1
-    assert i == 23
+    assert i == blocks
     feat = feat + conv(body, "conv_body")
     feat = conv(feat.repeat(2, 0).repeat(2, 1), "conv_up1", lrelu=True)
     feat = conv(feat.repeat(2, 0).repeat(2, 1), "conv_up2", lrelu=True)
@@ -121,6 +121,65 @@ def test_best_model_matches_the_reference():
     assert got.shape == (20, 28, 3)
     arrays = {k: v.astype(np.float64) for k, v in upscale.load_best_weights().items()}
     assert np.abs(got - _best_reference(rgb.astype(np.float64), arrays)).max() < 2e-3
+
+
+def test_drawing_model_matches_the_reference():
+    rgb = np.asarray(_scene((14, 10)).resize((7, 5)), np.float32) / 255
+    got = upscale.upscale4(upscale._net(0, drawing=True), rgb, best=True)
+    assert got.shape == (20, 28, 3)
+    weights = upscale.load_best_weights(upscale.DRAWING_MODEL_FILE)
+    arrays = {k: v.astype(np.float64) for k, v in weights.items()}
+    assert np.abs(got - _best_reference(rgb.astype(np.float64), arrays, 6)).max() < 2e-3
+
+
+def test_two_ai_passes_only_for_small_pictures_that_get_much_bigger():
+    assert upscale.passes(16, 16, (256, 256)) == [(64, 64), (256, 256)]  # 16 px icon
+    assert upscale.passes(32, 32, (256, 256)) == [(128, 128), (256, 256)]
+    assert upscale.passes(64, 64, (256, 256)) == [(256, 256)]  # ×4: one pass
+    assert upscale.passes(100, 50, (700, 350)) == [(700, 350)]  # ×7: the last bit is plain
+    assert upscale.passes(2000, 1500, (16000, 12000)) == [(16000, 12000)]  # too slow twice
+    assert upscale.passes(100, 80, (100, 80)) == [(100, 80)]  # same size
+
+
+def _icon(side=16) -> Image.Image:
+    """A small made-up icon: a coloured disc with a dark ring on transparency."""
+    img = Image.new("RGBA", (side * 4, side * 4), (0, 0, 0, 0))
+    draw = ImageDraw.Draw(img)
+    draw.ellipse((4, 4, side * 4 - 5, side * 4 - 5), fill=(30, 30, 30, 255))
+    draw.ellipse((12, 12, side * 4 - 13, side * 4 - 13), fill=(240, 160, 20, 255))
+    return img.resize((side, side), Image.Resampling.LANCZOS)
+
+
+def test_ai_icon_edges_are_sharper_than_plain_enlarging():
+    img = _icon()
+    ai = np.asarray(upscale.enhance(img, (256, 256), drawing=True))
+    plain = np.asarray(img.resize((256, 256), Image.Resampling.BICUBIC))
+    # Half-transparent pixels make a soft edge: the AI keeps the edge much thinner.
+    soft = lambda a: ((a[..., 3] > 25) & (a[..., 3] < 230)).sum()  # noqa: E731
+    assert soft(ai) < 0.6 * soft(plain)
+    # Same shape: transparent outside, visible inside.
+    assert ai[2, 2, 3] < 10 and ai[128, 128, 3] > 245
+    assert np.abs(ai[128, 128, :3].astype(int) - (240, 160, 20)).max() < 25
+
+
+def test_icons_use_the_drawing_model(engine, tmp_path, monkeypatch):
+    src = tmp_path / "logo.png"
+    _icon().save(src)
+    calls = []
+    real = upscale.enhance
+
+    def spy(img, size, *args):
+        calls.append((size, args[-1]))  # the last argument: drawing
+        return real(img, size, *args)
+
+    monkeypatch.setattr(upscale, "enhance", spy)
+    spec = Resize(resize.LONGEST, width=256, ai=True, best=True)  # "Best quality" is for photos
+    [out] = engine.convert(src, "ico", tmp_path / "out", options={"resize": spec}).outputs
+    assert calls == [((256, 256), True)]
+    with Image.open(out) as im:
+        assert im.size == (256, 256)
+    engine.convert(src, "png", tmp_path / "out", options={"resize": spec})
+    assert calls[-1] == ((256, 256), False)  # other pictures: the photo AI
 
 
 def test_best_quality_tiles_fit_together(monkeypatch):
@@ -358,6 +417,16 @@ def test_model_file_holds_only_numbers():
         assert all(data[n].dtype.kind in "fU" for n in data.files)
         assert data["conv_first.weight"].dtype == np.float16  # half the size, same result
     assert upscale.BEST_MODEL_FILE.stat().st_size < 35_000_000
+    with np.load(upscale.DRAWING_MODEL_FILE, allow_pickle=False) as data:
+        assert all(data[n].dtype.kind in "fU" for n in data.files)
+        assert data["conv_first.weight"].dtype == np.float16
+    assert upscale.DRAWING_MODEL_FILE.stat().st_size < 10_000_000
+
+
+def test_describe_names_the_drawing_model():
+    assert Resize(PERCENT, percent=400, ai=True, drawing=True).describe() == (
+        "400 % with AI (drawings)"
+    )
 
 
 def test_describe_names_best_quality():

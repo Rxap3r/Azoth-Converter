@@ -306,7 +306,13 @@ class ResizeOptions(QWidget):
         return self.ai.isChecked() and not self.ai.isHidden()
 
     def uses_best(self) -> bool:
-        return self.uses_ai() and self.best.isChecked() and upscale.available(best=True)
+        """Icons always use the AI for drawings, so "Best quality" does not apply to them."""
+        return (
+            self.uses_ai()
+            and not self.icon
+            and self.best.isChecked()
+            and upscale.available(best=True)
+        )
 
     def spec(self) -> resize.Resize | None:
         """The chosen size, or None for "Keep original size" (without AI). With AI and
@@ -404,8 +410,9 @@ class ResizeOptions(QWidget):
         self.percent_box.setVisible(custom and mode == resize.PERCENT)
         self.only_shrink.setVisible(mode not in (None, resize.PERCENT))
         ai = self.uses_ai()
-        self.best.setVisible(ai and upscale.available(best=True))
-        self.denoise.setVisible(ai and not self.uses_best())  # the big model has one setting
+        self.best.setVisible(ai and not self.icon and upscale.available(best=True))
+        # The big model and the one for icons have one setting.
+        self.denoise.setVisible(ai and not self.icon and not self.uses_best())
         if mode is None and ai:
             hint = "Pictures keep their size and get sharper, with less noise."
         elif mode is None:

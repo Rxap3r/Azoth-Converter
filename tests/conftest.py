@@ -135,7 +135,8 @@ def upscale_ready() -> None:
     too). Skipped on a developer's machine without it; a failure in the automatic build."""
     from azoth import upscale
 
-    if not (upscale.available() and upscale.available(best=True)):
+    models = (upscale.available(), upscale.available(best=True), upscale.available(drawing=True))
+    if not all(models):
         message = "AI model missing: run python packaging/fetch_tessdata.py"
         if os.environ.get("CI"):
             pytest.fail(message)

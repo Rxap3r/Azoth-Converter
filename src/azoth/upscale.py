@@ -18,6 +18,15 @@ shrunk to the chosen size strip by strip.
 texture (hair, fur, grass) when tiny pictures are made four times bigger. It has one weight
 set, so the noise removal level doesn't apply to it.
 
+Icons use Real-ESRGAN "x4plus_anime_6B" (BSD-3-Clause, same authors,
+``resources/upscale/realesrgan-x4plus-drawing.npz``): the same design as "x4plus" with 6
+instead of 23 blocks, trained on drawings. It keeps flat colours flat and edges sharp,
+where the photo models add texture.
+
+Small pictures that get much bigger (×8 or more, e.g. a 16 px icon at 256 px) go
+through the AI twice, so only a small last step is a plain enlargement. Transparency is
+enlarged by the AI too, so the edges of icons and logos stay sharp.
+
 AI-added detail is invented: it looks real but isn't. Never the default.
 """
 
@@ -35,6 +44,10 @@ from PIL import Image
 MODEL_DIR = Path(__file__).resolve().parent / "resources" / "upscale"
 MODEL_FILE = MODEL_DIR / "realesr-general-x4v3.npz"
 BEST_MODEL_FILE = MODEL_DIR / "realesrgan-x4plus.npz"
+DRAWING_MODEL_FILE = MODEL_DIR / "realesrgan-x4plus-drawing.npz"
+MULTI_PASS_PIXELS = 1_000_000
+"""Pictures up to this size get a second AI pass when the AI alone cannot make them large
+enough. Larger pictures would take too long (the second pass has 16 times the pixels)."""
 SCALE = 4
 TILE = 256
 """Tile size in source pixels. Bigger tiles are a little faster but need more memory."""
@@ -50,7 +63,7 @@ DENOISE = {LOW: 0.0, MEDIUM: 0.5, HIGH: 1.0}
 DENOISE_LABELS = {LOW: "Low (keeps fine grain)", MEDIUM: "Medium", HIGH: "High (smoothest)"}
 
 _lock = threading.Lock()  # one AI picture at a time: it already uses all processor cores
-_nets: dict[tuple[bool, float], object] = {}
+_nets: dict[tuple[str, float], object] = {}
 
 
 class UpscaleError(RuntimeError):
@@ -61,9 +74,14 @@ class Cancelled(Exception):
     """Raised by ``cancelled`` callbacks to stop between tiles."""
 
 
-def available(best: bool = False) -> bool:
-    """True if the model (``best``: the big one) is there and OpenCV can run it."""
-    if not (BEST_MODEL_FILE if best else MODEL_FILE).is_file():
+def _model_file(best: bool = False, drawing: bool = False) -> Path:
+    return DRAWING_MODEL_FILE if drawing else BEST_MODEL_FILE if best else MODEL_FILE
+
+
+def available(best: bool = False, drawing: bool = False) -> bool:
+    """True if the model (``best``: the big one; ``drawing``: the one for icons) is there
+    and OpenCV can run it."""
+    if not _model_file(best, drawing).is_file():
         return False
     try:
         import cv2  # noqa: F401
@@ -138,10 +156,11 @@ def onnx_model(layers) -> bytes:
     return _model(nodes, weights)
 
 
-def load_best_weights() -> dict[str, np.ndarray]:
-    """The big model's arrays by their PyTorch names (``conv_first.weight`` …)."""
+def load_best_weights(path: Path = BEST_MODEL_FILE) -> dict[str, np.ndarray]:
+    """The big model's arrays by their PyTorch names (``conv_first.weight`` …). Also for the
+    drawing model, which has the same design."""
     try:
-        with np.load(BEST_MODEL_FILE, allow_pickle=False) as data:
+        with np.load(path, allow_pickle=False) as data:
             arrays = {n: data[n].astype(np.float32) for n in data.files if n != "sources"}
     except OSError as exc:
         raise UpscaleError("The AI model is missing. Install Azoth Converter again.") from exc
@@ -293,13 +312,17 @@ def _value_info(name: str) -> bytes:
     return _field(1, name.encode()) + _field(2, _field(1, tensor_type))
 
 
-def _net(denoise: float, best: bool = False):
-    key = (best, 0.0 if best else denoise)
+def _net(denoise: float, best: bool = False, drawing: bool = False):
+    rrdb = best or drawing
+    key = ("drawing" if drawing else "best" if best else "general", 0.0 if rrdb else denoise)
     net = _nets.get(key)
     if net is None:
         import cv2
 
-        model = best_onnx_model(load_best_weights()) if best else onnx_model(load_weights(denoise))
+        if rrdb:
+            model = best_onnx_model(load_best_weights(_model_file(best, drawing)))
+        else:
+            model = onnx_model(load_weights(denoise))
         try:
             net = cv2.dnn.readNetFromONNX(np.frombuffer(model, dtype=np.uint8))
         except cv2.error as exc:  # pragma: no cover - would be a packaging problem
@@ -329,16 +352,20 @@ def enhance(
     progress: Callable[[float], None] | None = None,
     cancelled: Callable[[], None] | None = None,
     best: bool = False,
+    drawing: bool = False,
 ) -> Image.Image:
-    """``img`` at ``size`` (width, height), enlarged by the AI four times and then brought
-    to the exact size. ``cancelled`` is called between tiles and may raise to stop.
-    ``best`` uses the big, slow model (``denoise`` then doesn't apply).
+    """``img`` at ``size`` (width, height), enlarged by the AI four times (twice for small
+    pictures that get much bigger, see ``passes``) and then brought to the exact size.
+    ``cancelled`` is called between tiles and may raise to stop. ``best`` uses the big,
+    slow model, ``drawing`` the model for icons and drawings (``denoise`` then doesn't
+    apply).
 
-    Colours are worked on with 8 bits per channel; transparency (alpha) is enlarged
-    smoothly the normal way. The result has the same mode as ``img`` where possible."""
+    Colours are worked on with 8 bits per channel. Transparency (alpha) goes through the
+    AI as a grey picture, so edges stay sharp. The result has the same mode as ``img``
+    where possible."""
     if denoise not in DENOISE:
         raise ValueError(f"Unknown noise removal level: {denoise}")
-    if not available(best):
+    if not available(best, drawing):
         raise UpscaleError(
             "AI enlargement is not available because the AI model is missing. Install "
             "Azoth Converter again."
@@ -349,17 +376,55 @@ def enhance(
     rgb = np.asarray(img.convert("RGB"), dtype=np.uint8)
     if alpha is not None:
         rgb = _fill_transparent(rgb, np.asarray(alpha))
+    smaller = size[0] * size[1] < img.width * img.height
+    alpha_ai = alpha is not None and not smaller and alpha.getextrema()[0] < 255
+    pictures = [rgb]
+    if alpha_ai:
+        pictures.append(np.repeat(np.asarray(alpha, dtype=np.uint8)[..., None], 3, axis=2))
+    steps = passes(img.width, img.height, size)
+    # Share of the work per pass: the AI's time grows with the pixels it starts from.
+    starts = [(img.width, img.height)] + steps[:-1]
+    work = [w * h for w, h in starts] * len(pictures)
+    total, done = sum(work), 0.0
+    results = []
     with _lock:
-        net = _net(DENOISE[denoise], best)
-        result = _enhance_rgb(rgb, size, net, progress, cancelled, best)
-    out = Image.fromarray(result, "RGB")
+        net = _net(DENOISE[denoise], best, drawing)
+        for picture in pictures:
+            for step in steps:
+                part = work.pop(0) / total
+
+                def report(f: float, done=done, part=part) -> None:
+                    if progress:
+                        progress(done + f * part)
+
+                picture = _enhance_rgb(picture, step, net, report, cancelled, best or drawing)
+                done += part
+            results.append(picture)
+    out = Image.fromarray(results[0], "RGB")
     if gray:
         out = out.convert("L")
-    if alpha is not None:
-        smaller = size[0] * size[1] < img.width * img.height
+    if alpha_ai:
+        out.putalpha(Image.fromarray(results[1].mean(axis=2).round().astype(np.uint8), "L"))
+    elif alpha is not None:
         method = Image.Resampling.LANCZOS if smaller else Image.Resampling.BICUBIC
         out.putalpha(alpha.resize(size, method))
     return out
+
+
+def passes(width: int, height: int, size: tuple[int, int]) -> list[tuple[int, int]]:
+    """The sizes after each AI pass; the last one is ``size``. One pass makes a picture
+    four times bigger. A second pass comes first when ×4 is less than half of the
+    necessary size and the picture is small (``MULTI_PASS_PIXELS``)."""
+    steps = []
+    w, h = width, height
+    while (
+        max(size[0] / (w * SCALE), size[1] / (h * SCALE)) >= 2
+        and w * h <= MULTI_PASS_PIXELS
+        and len(steps) < 2
+    ):
+        w, h = w * SCALE, h * SCALE
+        steps.append((w, h))
+    return steps + [size]
 
 
 def _fill_transparent(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:

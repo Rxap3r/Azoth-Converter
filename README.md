@@ -88,7 +88,8 @@ original: don't use it for documents, evidence or ID photos. Off unless you tick
 how strongly noise is removed (Low keeps fine grain). **Best quality (slow)** uses the
 bigger Real-ESRGAN x4plus model (30 MB, also part of the app): more natural hair, fur and
 grass when small pictures are made much bigger, but about 15 times slower (a few minutes
-per megapixel of the original). Command line:
+per megapixel of the original). **Icons** (ICO) use a third Real-ESRGAN model made for
+drawings and logos (8 MB), which keeps flat colours and sharp edges. Command line:
 `azoth convert small.jpg --to png --resize 400% --ai` (add `--ai-best` for the bigger
 model), or `--ai` alone to keep the size.
 

@@ -408,6 +408,22 @@ def test_icon_target_offers_square_icon_sizes(window, sample_png):
     assert sizes.mode.currentText() == "Keep original size"
 
 
+def test_icons_hide_the_photo_ai_options(window, sample_png):
+    from azoth import upscale
+
+    if not (upscale.available() and upscale.available(best=True)):
+        pytest.skip("AI model missing: run python packaging/fetch_tessdata.py")
+    sizes = window.resize_options
+    window.add_files([sample_png])
+    assert window.target_picker.select("jpg")
+    sizes.ai.setChecked(True)
+    sizes.best.setChecked(True)
+    assert sizes.best.isVisibleTo(sizes) and sizes.uses_best()
+    assert window.target_picker.select("ico")  # icons: the AI for drawings
+    assert not sizes.best.isVisibleTo(sizes) and not sizes.denoise.isVisibleTo(sizes)
+    assert sizes.uses_ai() and not sizes.uses_best()
+
+
 def test_show_metadata_text(window, sample_pdf, tmp_path):
     photo = _photo_with_location(tmp_path / "holiday.jpg")
     window.add_files([photo, sample_pdf])
