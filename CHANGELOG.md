@@ -12,6 +12,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 - When you convert to an icon (ICO), "Picture size" now offers square icon sizes
   (256 × 256 px down to 16 × 16 px) instead of screen sizes like Full HD.
 
+### Fixed
+
+- Icons (ICO) now show as 256 × 256 px in Windows. Before, Windows showed 128 × 128 px,
+  because it ignored the largest size, which was saved as PNG. All sizes are now classic
+  bitmaps. The icon file is larger (about 360 KB), with the same pixels.
+
 ## [0.7.2] - 2026-11-27
 
 ### Fixed

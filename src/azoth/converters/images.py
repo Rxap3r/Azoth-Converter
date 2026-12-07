@@ -6,7 +6,6 @@ Privacy: EXIF, GPS and XMP metadata are removed by default. Pass the option
 
 from __future__ import annotations
 
-import io
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -128,21 +127,17 @@ def _ico_bitmap(img: Image.Image) -> bytes:
 
 
 def _write_ico(img: Image.Image, path: Path) -> list[int]:
-    """Save a square picture as a Windows icon, written like the icons of Windows itself:
-    the largest size first, classic bitmaps below 256 × 256 px and PNG for 256 × 256 px.
-    A size equal to the picture keeps its pixels unchanged. Returns the sizes."""
+    """Save a square picture as a Windows icon: the largest size first, each size as a
+    classic bitmap. Not PNG for 256 × 256 px: Windows "Details" then ignored that size
+    and showed 128 × 128 px. Bitmaps are lossless, only the file is larger (about
+    260 KB more). A size equal to the picture keeps its pixels unchanged. Returns the sizes."""
     img = img.convert("RGBA")
     side = min(ICO_MAX, img.width)
     sizes = sorted({s for s in ICO_SIZES if s <= side} | {side}, reverse=True)
     pictures = []
     for s in sizes:
         frame = img if img.width == s else img.resize((s, s), Image.Resampling.LANCZOS)
-        if s == ICO_MAX:
-            buffer = io.BytesIO()
-            frame.save(buffer, format="PNG", optimize=True)
-            pictures.append(buffer.getvalue())
-        else:
-            pictures.append(_ico_bitmap(frame))
+        pictures.append(_ico_bitmap(frame))
     out = bytearray((0).to_bytes(2, "little") + (1).to_bytes(2, "little"))
     out += len(sizes).to_bytes(2, "little")
     offset = 6 + 16 * len(sizes)
