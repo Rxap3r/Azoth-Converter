@@ -296,11 +296,16 @@ same change, and never add an installer language the app doesn't have.
 Details are in `CHANGELOG.md` (what each version contains) and `docs/PROJECT_PLAN.md`
 (open ideas). Keep only what a new session needs here; move finished details out.
 
-- **Released:** **0.7.2** (6 Dec 2026, pull request #17) on GitHub Releases (installer +
-  portable ZIP): icons written like Windows icons. Owner to confirm the Photos app now shows
-  them large. Earlier: 0.7.1 (27 Nov), 0.7.0 (25 Nov), 0.6.0 (24 Nov), 0.5.0 (23 Nov), 0.4.0,
-  0.3.1, 0.3.0 (22 Nov), 0.2.1 (21 Nov), 0.2.0 (19 Nov), 0.1.0 (18 Nov). New work goes under
-  `CHANGELOG.md` → Unreleased.
+- **Released:** **0.7.3** (7 Dec 2026, pull request #18) on GitHub Releases (installer +
+  portable ZIP): icons show 256 × 256 in Windows (all sizes as bitmaps), icon sizes in
+  "Picture size", AI twice for ×8 or more and AI for transparency. Owner to confirm the
+  Photos app now shows icons large. Earlier: 0.7.2 (6 Dec), 0.7.1 (27 Nov), 0.7.0 (25 Nov),
+  0.6.0 (24 Nov), 0.5.0 (23 Nov), 0.4.0, 0.3.1, 0.3.0 (22 Nov), 0.2.1 (21 Nov), 0.2.0
+  (19 Nov), 0.1.0 (18 Nov). New work goes under `CHANGELOG.md` → Unreleased.
+- **Build files (artifacts)** (owner, 19 Dec 2026, pull request #19): GitHub keeps test
+  builds 3 days and the Release workflow's files 7 days (`retention-days` input of
+  `.github/actions/build-windows`); the files on the Releases page do not expire. All older
+  artifacts were deleted on 19 Dec.
 - **Repository:** public at `Rxap3r/Azoth-Converter` (renamed from `File-Converter`; the old
   URL redirects, but connect new sessions to the new name). A ruleset protects **only
   `main`** (pull request required, checks Tests (Linux), Tests (Windows) and Windows app
@@ -317,11 +322,6 @@ Details are in `CHANGELOG.md` (what each version contains) and `docs/PROJECT_PLA
   ways; the right-click menu; the double-clicked `azoth-terminal.exe` Command Prompt; videos
   from a phone; PDF → Excel on real bills/statements; metadata removal on real phone photos;
   style A (Light / Dark / Follow Windows).
-- **0.7.3 prepared (7 Dec 2026)** on `dev`: icons show 256 × 256 in Windows (all sizes as
-  bitmaps), icon sizes in "Picture size", AI twice for ×8 or more and AI for transparency.
-  A drawings AI (anime 6B) was tried and removed (worse on real icons, see
-  `docs/PROJECT_PLAN.md`). Next: owner says "pull it", merges, starts Actions → Release;
-  then move 0.7.3 to "Released" here.
 - **Open:** a crash the owner saw in 0.2.0 (several photos, some already PNG, then Convert)
   couldn't be reproduced; probably the "access violation" fixed by `gui/main_thread_gc.py`
   (Python's garbage collection in a conversion thread freeing Qt objects).
