@@ -7,9 +7,15 @@ description: >-
   Runs on windows-latest; check out the code first.
 inputs:
   portable:
-    description: '"true" to also upload the portable ZIP (and keep artifacts 30 days)'
+    description: '"true" to also upload the portable ZIP'
     required: false
     default: "false"
+  retention-days:
+    description: >-
+      Days GitHub keeps the uploaded files. Test builds: 3. The Release workflow uses 7
+      (the published release files on the Releases page do not expire).
+    required: false
+    default: "3"
 runs:
   using: composite
   steps:
@@ -154,7 +160,7 @@ runs:
         name: AzothConverter-Setup
         path: packaging/Output/AzothConverter-Setup-*.exe
         compression-level: 0  # already compressed
-        retention-days: ${{ inputs.portable == 'true' && 30 || 7 }}
+        retention-days: ${{ inputs.retention-days }}
     - name: Make portable ZIP
       shell: pwsh
       run: |
@@ -203,4 +209,4 @@ runs:
         name: AzothConverter-portable
         path: packaging/Output/AzothConverter-portable-*.zip
         compression-level: 0  # already compressed
-        retention-days: 30
+        retention-days: ${{ inputs.retention-days }}
