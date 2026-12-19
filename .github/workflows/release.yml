@@ -76,6 +76,7 @@ jobs:
       - uses: ./.github/actions/build-windows
         with:
           portable: "true"
+          retention-days: "7"
 
   # Only runs when ALL tests and the installer test passed, and publishes exactly
   # the files that were built and tested above.

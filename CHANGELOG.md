@@ -7,6 +7,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follo
 
 ## [Unreleased]
 
+### Development
+
+- Test builds in GitHub Actions are now kept 3 days instead of 7 or 30 days.
+  The Release workflow keeps its build files 7 days instead of 30. The published
+  release files on the Releases page do not expire.
+
 ## [0.7.3] - 2026-12-07
 
 ### Changed
